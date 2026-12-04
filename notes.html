@@ -238,6 +238,39 @@
       background: var(--card); border-top: 1px solid var(--border); padding: 12px 20px;
     }
     .quick-cmds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mode-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .mode-btn {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--navy);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .mode-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .mode-btn:disabled,
+    .weighted-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .cmd-btn {
       font-size: 0.78rem; padding: 5px 10px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: var(--navy); cursor: pointer;
@@ -308,6 +341,14 @@
       </div>
       <div id="chat"></div>
       <div class="controls">
+        <div class="mode-row">
+          <span class="mode-label">Mode:</span>
+          <button type="button" class="mode-btn active" data-mode="socratic">Socratic</button>
+          <button type="button" class="mode-btn" data-mode="exam_mcq">Exam MCQ</button>
+          <button type="button" class="mode-btn" data-mode="vignette_drill">Vignette Drill</button>
+          <button type="button" class="mode-btn" data-mode="formula_sprint">Formula Sprint</button>
+          <button type="button" class="cmd-btn weighted-btn" id="weighted-next-btn">Next Weighted Drill</button>
+        </div>
         <div class="quick-cmds">
           <button class="cmd-btn" data-cmd="Start diagnostic">Start Diagnostic</button>
           <button class="cmd-btn" data-cmd="show progress">Show Progress</button>
@@ -368,6 +409,9 @@
     const msgInput = document.getElementById("msg-input");
     const sendBtn = document.getElementById("send-btn");
     const quickCmdBtns = document.querySelectorAll("[data-cmd]");
+    let activeMode = "socratic";
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const weightedNextBtn = document.getElementById("weighted-next-btn");
 
     function setLoading(active) {
       isBusy = active;
@@ -376,6 +420,8 @@
       sendBtn.textContent = active ? "..." : "Send";
       msgInput.disabled = active;
       quickCmdBtns.forEach((btn) => { btn.disabled = active; });
+      modeBtns.forEach((b) => { b.disabled = active; });
+      weightedNextBtn.disabled = active;
     }
 
     function showTypingBubble() {
@@ -391,6 +437,59 @@
       const el = document.getElementById("typing-indicator");
       if (el) el.remove();
     }
+
+    function setActiveMode(mode) {
+      activeMode = mode;
+      modeBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.onclick = async () => {
+        if (isBusy || !currentTopicId) return;
+        setActiveMode(btn.dataset.mode);
+        // Persist mode for the current topic without polluting chat history
+        setLoading(true);
+        try {
+          const data = await api("/chat", {
+            method: "POST",
+            body: JSON.stringify({
+              topicId: currentTopicId,
+              mode: activeMode,
+              message: `Switch to ${activeMode} mode and ask the next question.`
+            })
+          });
+          mastery = data.mastery;
+          renderTopics();
+          renderSubskills();
+          appendMessage("model", data.reply);
+        } catch (err) {
+          appendMessage("model", `Error: ${err.message}`);
+        } finally {
+          setLoading(false);
+        }
+      };
+    });
+
+    weightedNextBtn.onclick = async () => {
+      if (isBusy) return;
+      setLoading(true);
+      try {
+        const next = await api("/weighted-next");
+        await selectTopic(next.topicId);
+        setActiveMode(activeMode);
+        const focus = next.dueSubskills?.[0]?.name;
+        const starter = focus
+          ? `Start a ${activeMode} drill on ${focus} (2027 weight: ${next.weight}).`
+          : `Start a ${activeMode} drill on ${next.topicName} (2027 weight: ${next.weight}).`;
+        setLoading(false);
+        await sendMessage(starter);
+      } catch (err) {
+        setLoading(false);
+        appendMessage("model", `Error picking weighted drill: ${err.message}`);
+      }
+    };
 
     async function api(path, options = {}) {
       const res = await fetch(`${WORKER_URL}${path}`, {
@@ -535,6 +634,7 @@
       try {
         const data = await api(`/state?topic=${encodeURIComponent(topicId)}`);
         mastery = data.mastery;
+        setActiveMode(data.mode || "socratic");
         renderTopics();
         renderSubskills();
         renderChat(data.history);
@@ -553,7 +653,7 @@
       try {
         const data = await api("/chat", {
           method: "POST",
-          body: JSON.stringify({ topicId: currentTopicId, message: clean })
+          body: JSON.stringify({ topicId: currentTopicId, message: clean, mode: activeMode })
         });
         mastery = data.mastery;
         removeTypingBubble();
