@@ -19,10 +19,12 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100dvh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
+
+    /* Lock Screen */
     #lock-screen {
       margin: auto;
       width: 100%;
@@ -44,7 +46,78 @@
     }
     #lock-error { color: #b91c1c; font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
 
-    #app { display: none; height: 100dvh; grid-template-columns: 280px 1fr; }
+    /* Tiles Hub */
+    #hub-screen {
+      display: none;
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 24px;
+    }
+    .hub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hub-header h1 { font-size: 1.25rem; font-weight: 600; color: var(--navy); letter-spacing: -0.01em; }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 150px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--navy);
+      box-shadow: 0 6px 20px rgba(7, 7, 56, 0.08);
+    }
+    .tile.placeholder {
+      border-style: dashed;
+      background: transparent;
+      cursor: default;
+      opacity: 0.6;
+    }
+    .tile.placeholder:hover {
+      transform: none;
+      border-color: var(--border);
+      box-shadow: none;
+    }
+    .tile-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      background: #eef1f9;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+    .tile h2 { font-size: 1.02rem; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+    .tile p { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+    .tile-footer { margin-top: 16px; }
+    .tile-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+    .tile-bar-track { height: 5px; background: #e6e9f2; border-radius: 3px; overflow: hidden; }
+    .tile-bar-fill { height: 100%; background: var(--navy); border-radius: 3px; transition: width 0.25s; }
+
+    /* CFA Tutor View */
+    #cfa-view { display: none; height: 100dvh; grid-template-columns: 280px 1fr; }
     aside {
       background: var(--navy);
       color: #fff;
@@ -60,9 +133,15 @@
     }
     .aside-header span { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.03em; }
     .lock-btn {
-      background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #fff;
-      font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+      background: transparent; border: 1px solid var(--border); color: var(--navy);
+      font-size: 0.8rem; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 500;
     }
+    .lock-btn:hover { background: #eef1f9; }
+    .lock-btn.dark {
+      border-color: rgba(255,255,255,0.3); color: #fff; font-size: 0.75rem; padding: 4px 8px;
+    }
+    .lock-btn.dark:hover { background: rgba(255,255,255,0.12); }
+
     .topic-item {
       padding: 9px 10px; border-radius: 6px; cursor: pointer;
       transition: background 0.15s;
@@ -80,6 +159,7 @@
       padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px;
     }
+    .header-left { display: flex; align-items: center; gap: 10px; }
     #current-topic-title { font-size: 1rem; font-weight: 600; color: var(--navy); }
     .subskill-strip {
       display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px;
@@ -120,7 +200,7 @@
     #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     @media (max-width: 760px) {
-      #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      #cfa-view { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
       aside { flex-direction: row; overflow-x: auto; padding: 10px; }
       .aside-header { display: none; }
       .topic-item { min-width: 150px; }
@@ -128,6 +208,7 @@
   </style>
 </head>
 <body>
+  <!-- 1. Lock Screen -->
   <div id="lock-screen">
     <h1>Private Notes</h1>
     <form id="login-form">
@@ -137,18 +218,31 @@
     <div id="lock-error"></div>
   </div>
 
-  <div id="app">
+  <!-- 2. Tiles Hub -->
+  <div id="hub-screen">
+    <div class="hub-header">
+      <h1>Workspace</h1>
+      <button class="lock-btn" id="hub-lock-btn">Lock</button>
+    </div>
+    <div class="hub-grid" id="hub-grid"></div>
+  </div>
+
+  <!-- 3. CFA Socratic Tutor View -->
+  <div id="cfa-view">
     <aside>
       <div class="aside-header">
         <span>Study Map</span>
-        <button class="lock-btn" id="lock-btn">Lock</button>
+        <button class="lock-btn dark" id="cfa-lock-btn">Lock</button>
       </div>
       <div id="topic-list"></div>
     </aside>
 
     <main>
       <header>
-        <div id="current-topic-title">Loading...</div>
+        <div class="header-left">
+          <button class="cmd-btn" id="back-hub-btn">← Hub</button>
+          <div id="current-topic-title">Loading...</div>
+        </div>
         <button class="cmd-btn" id="reset-btn">Clear Thread</button>
       </header>
       <div class="subskill-strip" id="subskill-strip"></div>
@@ -172,13 +266,49 @@
   <script>
     const WORKER_URL = "https://cfal1.willtran98.workers.dev";
 
+    // Add future locked tools, pages, or external links right here:
+    const TILES = [
+      {
+        id: "cfa",
+        tag: "Study",
+        title: "CFA Level 1 Tutor",
+        description: "Socratic drilling, 0–5 mastery tracking, and spaced review across all 10 topics.",
+        type: "view", // opens #cfa-view
+        showMastery: true
+      },
+      {
+        id: "slot-1",
+        tag: "Empty Slot",
+        title: "Future Tool",
+        description: "Add another private tool, scratchpad, or link in the TILES list.",
+        type: "placeholder"
+      },
+      {
+        id: "slot-2",
+        tag: "Empty Slot",
+        title: "Future Tool",
+        description: "Supports in-page views or links to other private tools.",
+        type: "placeholder"
+      }
+      // Example external or unlisted page tile:
+      // {
+      //   id: "research",
+      //   tag: "Research",
+      //   title: "Watchlist & Notes",
+      //   description: "Private equity notes and valuation models.",
+      //   type: "link",
+      //   url: "https://example.com"
+      // }
+    ];
+
     let passcode = sessionStorage.getItem("notes_key") || "";
     let topics = [];
     let mastery = {};
     let currentTopicId = null;
 
     const lockScreen = document.getElementById("lock-screen");
-    const app = document.getElementById("app");
+    const hubScreen = document.getElementById("hub-screen");
+    const cfaView = document.getElementById("cfa-view");
     const lockError = document.getElementById("lock-error");
     const chatEl = document.getElementById("chat");
     const msgInput = document.getElementById("msg-input");
@@ -203,6 +333,71 @@
       if (!subs.length) return 0;
       const sum = subs.reduce((acc, s) => acc + s.level, 0);
       return Math.round((sum / (subs.length * 5)) * 100);
+    }
+
+    function overallMasteryStats() {
+      if (!topics.length) return { pct: 0, active: 0 };
+      const active = topics.filter((t) => (mastery[t.id] || []).length > 0).length;
+      const totalPct = topics.reduce((acc, t) => acc + avgMasteryPct(t.id), 0);
+      return { pct: Math.round(totalPct / topics.length), active };
+    }
+
+    function showHub() {
+      lockScreen.style.display = "none";
+      cfaView.style.display = "none";
+      hubScreen.style.display = "block";
+      renderHub();
+    }
+
+    async function openCfaView() {
+      hubScreen.style.display = "none";
+      cfaView.style.display = "grid";
+      await selectTopic(currentTopicId || topics[0].id);
+    }
+
+    function renderHub() {
+      const grid = document.getElementById("hub-grid");
+      grid.innerHTML = "";
+      const stats = overallMasteryStats();
+
+      TILES.forEach((tile) => {
+        const card = document.createElement("div");
+        card.className = `tile ${tile.type === "placeholder" ? "placeholder" : ""}`;
+
+        let footerHtml = "";
+        if (tile.showMastery) {
+          footerHtml = `
+            <div class="tile-footer">
+              <div class="tile-meta">
+                <span>${stats.active}/${topics.length} topics started</span>
+                <span><strong>${stats.pct}%</strong> mastery</span>
+              </div>
+              <div class="tile-bar-track">
+                <div class="tile-bar-fill" style="width:${stats.pct}%"></div>
+              </div>
+            </div>
+          `;
+        } else if (tile.type === "link") {
+          footerHtml = `<div class="tile-footer"><div class="tile-meta"><span>Open link ↗</span></div></div>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <span class="tile-tag">${tile.tag}</span>
+            <h2>${tile.title}</h2>
+            <p>${tile.description}</p>
+          </div>
+          ${footerHtml}
+        `;
+
+        if (tile.type === "view" && tile.id === "cfa") {
+          card.onclick = () => openCfaView();
+        } else if (tile.type === "link" && tile.url) {
+          card.onclick = () => window.open(tile.url, "_blank", "noopener,noreferrer");
+        }
+
+        grid.appendChild(card);
+      });
     }
 
     function renderTopics() {
@@ -295,13 +490,16 @@
         sessionStorage.setItem("notes_key", passcode);
         topics = data.topics;
         mastery = data.mastery;
-        lockScreen.style.display = "none";
-        app.style.display = "grid";
-        await selectTopic(topics[0].id);
+        showHub();
       } catch (err) {
         sessionStorage.removeItem("notes_key");
         lockError.textContent = err.message === "UNAUTHORIZED" ? "Incorrect passcode." : "Connection error.";
       }
+    }
+
+    function lockApp() {
+      sessionStorage.removeItem("notes_key");
+      location.reload();
     }
 
     document.getElementById("login-form").onsubmit = (e) => {
@@ -310,10 +508,9 @@
       unlock();
     };
 
-    document.getElementById("lock-btn").onclick = () => {
-      sessionStorage.removeItem("notes_key");
-      location.reload();
-    };
+    document.getElementById("hub-lock-btn").onclick = lockApp;
+    document.getElementById("cfa-lock-btn").onclick = lockApp;
+    document.getElementById("back-hub-btn").onclick = showHub;
 
     document.getElementById("reset-btn").onclick = async () => {
       if (!confirm("Clear this topic's chat thread? (Your 0–5 mastery levels stay saved.)")) return;
