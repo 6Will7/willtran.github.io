@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Notes</title>
+  <style>
+    :root {
+      --navy: #070738;
+      --bg: #f8f8f8;
+      --card: #ffffff;
+      --border: #e2e4ea;
+      --text: #161822;
+      --muted: #646a7a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    #lock-screen {
+      margin: auto;
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      box-shadow: 0 4px 18px rgba(7, 7, 56, 0.06);
+    }
+    #lock-screen h1 { font-size: 1rem; font-weight: 600; color: var(--navy); margin-bottom: 14px; }
+    #lock-screen input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.95rem; margin-bottom: 10px;
+    }
+    #lock-screen button {
+      width: 100%; padding: 10px; background: var(--navy); color: #fff;
+      border: none; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    #lock-error { color: #b91c1c; font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+
+    #app { display: none; height: 100dvh; grid-template-columns: 280px 1fr; }
+    aside {
+      background: var(--navy);
+      color: #fff;
+      padding: 18px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .aside-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 6px 12px; border-bottom: 1px solid rgba(255,255,255,0.14); margin-bottom: 6px;
+    }
+    .aside-header span { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.03em; }
+    .lock-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #fff;
+      font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    }
+    .topic-item {
+      padding: 9px 10px; border-radius: 6px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .topic-item:hover { background: rgba(255,255,255,0.08); }
+    .topic-item.active { background: rgba(255,255,255,0.16); }
+    .topic-top { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 500; }
+    .topic-weight { font-size: 0.72rem; opacity: 0.65; }
+    .bar-track { height: 4px; background: rgba(255,255,255,0.18); border-radius: 2px; margin-top: 6px; }
+    .bar-fill { height: 100%; background: #93c5fd; border-radius: 2px; transition: width 0.25s; }
+
+    main { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px;
+    }
+    #current-topic-title { font-size: 1rem; font-weight: 600; color: var(--navy); }
+    .subskill-strip {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px;
+      background: #f1f3f8; border-bottom: 1px solid var(--border);
+    }
+    .pill {
+      font-size: 0.76rem; padding: 3px 9px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--navy);
+    }
+    #chat {
+      flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .msg {
+      max-width: 780px; padding: 12px 16px; border-radius: 10px;
+      line-height: 1.55; font-size: 0.94rem; white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--navy); color: #fff; }
+    .msg.model { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+
+    .controls {
+      background: var(--card); border-top: 1px solid var(--border); padding: 12px 20px;
+    }
+    .quick-cmds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .cmd-btn {
+      font-size: 0.78rem; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .cmd-btn:hover { background: #e8ebf4; }
+    .input-row { display: flex; gap: 8px; }
+    textarea {
+      flex: 1; resize: none; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-family: inherit; font-size: 0.94rem; min-height: 44px; max-height: 140px;
+    }
+    #send-btn {
+      padding: 0 18px; background: var(--navy); color: #fff; border: none;
+      border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 760px) {
+      #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      aside { flex-direction: row; overflow-x: auto; padding: 10px; }
+      .aside-header { display: none; }
+      .topic-item { min-width: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lock-screen">
+    <h1>Private Notes</h1>
+    <form id="login-form">
+      <input id="passcode-input" type="password" placeholder="Passcode" autocomplete="off" required />
+      <button type="submit">Open</button>
+    </form>
+    <div id="lock-error"></div>
+  </div>
+
+  <div id="app">
+    <aside>
+      <div class="aside-header">
+        <span>Study Map</span>
+        <button class="lock-btn" id="lock-btn">Lock</button>
+      </div>
+      <div id="topic-list"></div>
+    </aside>
+
+    <main>
+      <header>
+        <div id="current-topic-title">Loading...</div>
+        <button class="cmd-btn" id="reset-btn">Clear Thread</button>
+      </header>
+      <div class="subskill-strip" id="subskill-strip"></div>
+      <div id="chat"></div>
+      <div class="controls">
+        <div class="quick-cmds">
+          <button class="cmd-btn" data-cmd="Start diagnostic">Start Diagnostic</button>
+          <button class="cmd-btn" data-cmd="show progress">Show Progress</button>
+          <button class="cmd-btn" data-cmd="harder">Harder</button>
+          <button class="cmd-btn" data-cmd="easier">Easier</button>
+          <button class="cmd-btn" data-cmd="just tell me">Just Tell Me</button>
+        </div>
+        <div class="input-row">
+          <textarea id="msg-input" rows="1" placeholder="Type your answer (Enter to send, Shift+Enter for newline)..."></textarea>
+          <button id="send-btn">Send</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://cfal1.willtran98.workers.dev";
+
+    let passcode = sessionStorage.getItem("notes_key") || "";
+    let topics = [];
+    let mastery = {};
+    let currentTopicId = null;
+
+    const lockScreen = document.getElementById("lock-screen");
+    const app = document.getElementById("app");
+    const lockError = document.getElementById("lock-error");
+    const chatEl = document.getElementById("chat");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    async function api(path, options = {}) {
+      const res = await fetch(`${WORKER_URL}${path}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Passcode": passcode,
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) throw new Error("UNAUTHORIZED");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function avgMasteryPct(topicId) {
+      const subs = mastery[topicId] || [];
+      if (!subs.length) return 0;
+      const sum = subs.reduce((acc, s) => acc + s.level, 0);
+      return Math.round((sum / (subs.length * 5)) * 100);
+    }
+
+    function renderTopics() {
+      const list = document.getElementById("topic-list");
+      list.innerHTML = "";
+      topics.forEach((t) => {
+        const pct = avgMasteryPct(t.id);
+        const el = document.createElement("div");
+        el.className = `topic-item ${t.id === currentTopicId ? "active" : ""}`;
+        el.innerHTML = `
+          <div class="topic-top">
+            <span>${t.name}</span>
+            <span class="topic-weight">${pct}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        `;
+        el.onclick = () => selectTopic(t.id);
+        list.appendChild(el);
+      });
+    }
+
+    function renderSubskills() {
+      const strip = document.getElementById("subskill-strip");
+      const subs = mastery[currentTopicId] || [];
+      strip.innerHTML = subs.length
+        ? subs.map((s) => `<span class="pill">${s.name}: <strong>${s.level}/5</strong></span>`).join("")
+        : `<span class="pill">No subskills mapped yet — click "Start Diagnostic"</span>`;
+    }
+
+    function renderChat(history) {
+      chatEl.innerHTML = "";
+      if (!history.length) {
+        const div = document.createElement("div");
+        div.className = "msg model";
+        div.textContent = "Ready. Click \"Start Diagnostic\" or type a specific concept to begin.";
+        chatEl.appendChild(div);
+      } else {
+        history.forEach((m) => appendMessage(m.role, m.text));
+      }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function selectTopic(topicId) {
+      currentTopicId = topicId;
+      const t = topics.find((x) => x.id === topicId);
+      document.getElementById("current-topic-title").textContent = `${t.name} (${t.weight})`;
+      renderTopics();
+      const data = await api(`/state?topic=${encodeURIComponent(topicId)}`);
+      mastery = data.mastery;
+      renderTopics();
+      renderSubskills();
+      renderChat(data.history);
+    }
+
+    async function sendMessage(text) {
+      const clean = text.trim();
+      if (!clean || !currentTopicId) return;
+      msgInput.value = "";
+      sendBtn.disabled = true;
+      appendMessage("user", clean);
+      try {
+        const data = await api("/chat", {
+          method: "POST",
+          body: JSON.stringify({ topicId: currentTopicId, message: clean })
+        });
+        mastery = data.mastery;
+        renderTopics();
+        renderSubskills();
+        appendMessage("model", data.reply);
+      } catch (err) {
+        appendMessage("model", `Error: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        msgInput.focus();
+      }
+    }
+
+    async function unlock() {
+      lockError.textContent = "";
+      try {
+        const data = await api("/state");
+        sessionStorage.setItem("notes_key", passcode);
+        topics = data.topics;
+        mastery = data.mastery;
+        lockScreen.style.display = "none";
+        app.style.display = "grid";
+        await selectTopic(topics[0].id);
+      } catch (err) {
+        sessionStorage.removeItem("notes_key");
+        lockError.textContent = err.message === "UNAUTHORIZED" ? "Incorrect passcode." : "Connection error.";
+      }
+    }
+
+    document.getElementById("login-form").onsubmit = (e) => {
+      e.preventDefault();
+      passcode = document.getElementById("passcode-input").value;
+      unlock();
+    };
+
+    document.getElementById("lock-btn").onclick = () => {
+      sessionStorage.removeItem("notes_key");
+      location.reload();
+    };
+
+    document.getElementById("reset-btn").onclick = async () => {
+      if (!confirm("Clear this topic's chat thread? (Your 0–5 mastery levels stay saved.)")) return;
+      await api("/reset", {
+        method: "POST",
+        body: JSON.stringify({ topicId: currentTopicId, resetMastery: false })
+      });
+      await selectTopic(currentTopicId);
+    };
+
+    document.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.onclick = () => sendMessage(btn.dataset.cmd);
+    });
+
+    sendBtn.onclick = () => sendMessage(msgInput.value);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(msgInput.value);
+      }
+    });
+
+    if (passcode) unlock();
+  </script>
+</body>
+</html>
